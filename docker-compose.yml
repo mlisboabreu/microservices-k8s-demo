@@ -1,0 +1,33 @@
+# Local run without Kubernetes. Passwords below are DEVELOPMENT-ONLY placeholders.
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: orders
+      POSTGRES_PASSWORD: dev_only_password
+      POSTGRES_DB: orders
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U orders -d orders"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    ports:
+      - "5433:5432"
+
+  catalog:
+    build: ./services/catalog
+    ports:
+      - "8001:8000"
+
+  orders:
+    build: ./services/orders
+    environment:
+      DATABASE_URL: postgresql://orders:dev_only_password@postgres:5432/orders
+      CATALOG_URL: http://catalog:8000
+    depends_on:
+      postgres:
+        condition: service_healthy
+      catalog:
+        condition: service_started
+    ports:
+      - "8002:8000"
